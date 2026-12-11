@@ -40,6 +40,31 @@ installs the exact package versions listed in `pixi.lock` (Python, NumPy,
 SciPy, Matplotlib, ipykernel and so on), so everyone gets the same setup.
 You do not need to activate anything by hand.
 
+### Strip notebook outputs on commit
+
+Notebook outputs, execution counts and kernel metadata are removed automatically
+when you commit, using [nbstripout](https://github.com/kynan/nbstripout). Your
+local notebooks keep their outputs; only the committed version is cleaned.
+
+The nbstripout package is part of the pixi environment, and the rule is already
+in `.gitattributes`. What is missing in a fresh clone is the git filter itself:
+git stores it in your local `.git/config`, which is not shared. **Run this once
+after cloning** (after `pixi install`). Despite the name, `--install` does not
+install a package, it only registers the filter with git:
+
+```bash
+pixi run nbstripout --install
+git config filter.nbstripout.extrakeys "metadata.kernelspec metadata.language_info"
+```
+
+Without this step git silently commits notebooks **with** their outputs.
+
+Notes:
+
+- `git status` may list a notebook as modified even though only its outputs
+  changed. `git add` it and the commit stays clean.
+- Exported HTML files are not affected and keep their outputs.
+
 ## 3. Use the environment
 
 ### In VS Code (recommended)
@@ -83,5 +108,9 @@ again.
 
 - **A package is missing after `git pull`:** run `pixi install`.
 - **The environment is broken:** delete the `.pixi/` folder and run `pixi install`.
+- **Committing a notebook fails with an nbstripout or python error:** the filter
+  uses the Python in `.pixi/`. Run `pixi install`, then `pixi run nbstripout --install` again.
+- **Notebooks are committed with outputs:** the filter is not set up in this clone;
+  see [Strip notebook outputs on commit](#strip-notebook-outputs-on-commit).
 - **VS Code uses the wrong Python:** check the kernel name in the top-right corner
   of the notebook and select the `.pixi` environment again.
